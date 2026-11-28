@@ -49,8 +49,10 @@
     header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
     .header-actions {
       display: flex;
+      align-items: center;
       gap: 8px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .btn-secondary {
       padding: 7px 11px;
@@ -61,6 +63,9 @@
       color: var(--text);
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
     }
     .btn-secondary:hover {
       border-color: var(--accent);
@@ -219,9 +224,10 @@
     <header>
       <div>
         <h1>Smacklebot</h1>
-        <p>Answers strictly from my verified PC notes. Missing questions get sent to me to review.</p>
+        <p>Answers strictly from my verified PC notes. Missing PC/gaming questions get sent to me to review.</p>
       </div>
       <div class="header-actions">
+        <a id="readme-link" href="./README.md" target="_blank" rel="noopener noreferrer" class="btn-secondary">README</a>
         <button id="bug-btn" type="button" class="btn-secondary">Submit a Bug</button>
         <button id="feature-btn" type="button" class="btn-secondary">Submit a Feature Request</button>
       </div>
@@ -239,10 +245,10 @@
     </div>
     <div id="notify-banner"></div>
     <div id="messages">
-      <div class="msg bot">Hey! Ask me any PC build, hardware, or troubleshooting question. If it's not in my notes yet, I'll ping my creator to add it—and notify you right here once it's answered!</div>
+      <div class="msg bot">Hey! Ask me any PC build, hardware, PC culture, or gaming question. If it's not in my notes yet, I'll ping my creator to add it—and notify you right here once it's answered!</div>
     </div>
     <form id="chat-form">
-      <input id="question" type="text" placeholder="Ask a PC question..." required autocomplete="off" />
+      <input id="question" type="text" placeholder="Ask a PC or gaming question..." required autocomplete="off" />
       <button id="send-btn" type="submit">Send</button>
     </form>
   </div>
@@ -252,7 +258,11 @@
     const CHAT_URL = BASE_URL + "/chat";
     const STATUS_URL = BASE_URL + "/status";
     const FEEDBACK_URL = BASE_URL + "/feedback";
+    const README_URL = "./README.md";
     const STORAGE_KEY = "smacklebot_pending_tickets";
+
+    const readmeLink = document.getElementById("readme-link");
+    readmeLink.href = README_URL;
 
     const form = document.getElementById("chat-form");
     const input = document.getElementById("question");
@@ -493,6 +503,13 @@
 
         if (!res.ok) {
           addMessage(`Error: ${data.error || "Something went wrong."}`, "bot");
+        } else if (data.onTopic === false) {
+          addMessage(
+            data.answer,
+            "bot",
+            "Off-Topic — Auto-Rejected",
+            "rejected"
+          );
         } else {
           addMessage(
             data.answer,
