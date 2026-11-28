@@ -16,7 +16,7 @@
       --bot-msg: #334155;
       --success: #16a34a;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -39,9 +39,85 @@
     header {
       padding: 16px 20px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     header h1 { margin: 0; font-size: 1.15rem; }
     header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .btn-secondary {
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+    #feedback-panel {
+      display: none;
+      padding: 14px 20px;
+      background: #172033;
+      border-bottom: 1px solid var(--border);
+    }
+    #feedback-panel h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+    }
+    .feedback-field {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    textarea.feedback-field {
+      resize: vertical;
+      min-height: 76px;
+    }
+    .feedback-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .btn-cancel {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary-sm {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
     #notify-banner {
       display: none;
       background: #064e3b;
@@ -84,6 +160,12 @@
       border: 1px solid #10b981;
       border-bottom-left-radius: 4px;
     }
+    .rejected-card {
+      align-self: flex-start;
+      background: #451a1a;
+      border: 1px solid #ef4444;
+      border-bottom-left-radius: 4px;
+    }
     .badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -94,6 +176,7 @@
       color: #fbbf24;
     }
     .badge-ready { background: #10b981; color: #064e3b; font-weight: 700; }
+    .badge-rejected { background: #ef4444; color: #fff; font-weight: 700; }
     @keyframes pulse {
       0%, 100% { opacity: 0.3; }
       50% { opacity: 1; }
@@ -108,14 +191,14 @@
       animation: pulse 1.2s infinite ease-in-out;
       vertical-align: middle;
     }
-    form {
+    #chat-form {
       display: flex;
       gap: 10px;
       padding: 16px;
       border-top: 1px solid var(--border);
       background: var(--bg);
     }
-    input {
+    #question {
       flex: 1;
       padding: 12px 14px;
       border-radius: 8px;
@@ -124,7 +207,7 @@
       color: var(--text);
       font-size: 1rem;
     }
-    button[type="submit"] {
+    #send-btn {
       padding: 12px 20px;
       border: none;
       border-radius: 8px;
@@ -139,15 +222,33 @@
 <body>
   <div class="app">
     <header>
-      <h1>Smacklebot</h1>
-      <p>Answers strictly from my verified PC notes. Missing questions get sent to me to review.</p>
+      <div>
+        <h1>Smacklebot</h1>
+        <p>Answers strictly from my verified PC notes. Missing PC/gaming questions get sent to me to review.</p>
+      </div>
+      <div class="header-actions">
+        <a id="readme-link" href="./README.md" target="_blank" rel="noopener noreferrer" class="btn-secondary">README</a>
+        <button id="bug-btn" type="button" class="btn-secondary">Submit a Bug</button>
+        <button id="feature-btn" type="button" class="btn-secondary">Submit a Feature Request</button>
+      </div>
     </header>
+    <div id="feedback-panel">
+      <h2 id="feedback-title">Submit a Bug</h2>
+      <form id="feedback-form">
+        <input id="feedback-summary" class="feedback-field" type="text" placeholder="Short summary..." required />
+        <textarea id="feedback-details" class="feedback-field" placeholder="What happened or what would you like to see?" required></textarea>
+        <div class="feedback-actions">
+          <button id="feedback-cancel" type="button" class="btn-cancel">Cancel</button>
+          <button id="feedback-submit" type="submit" class="btn-primary-sm">Send</button>
+        </div>
+      </form>
+    </div>
     <div id="notify-banner"></div>
     <div id="messages">
-      <div class="msg bot">Hey! Ask me any PC build, hardware, or troubleshooting question. If it's not in my notes yet, I'll ping my creator to add it—and notify you right here once it's answered!</div>
+      <div class="msg bot">Hey! Ask me any PC build, hardware, PC culture, or gaming question. If it's not in my notes yet, I'll ping my creator to add it—and notify you right here once it's answered!</div>
     </div>
     <form id="chat-form">
-      <input id="question" type="text" placeholder="Ask a PC question..." required autocomplete="off" />
+      <input id="question" type="text" placeholder="Ask a PC or gaming question..." required autocomplete="off" />
       <button id="send-btn" type="submit">Send</button>
     </form>
   </div>
@@ -156,7 +257,12 @@
     const BASE_URL = "https://" + "pc-kb-bot.hesmeister20.workers.dev";
     const CHAT_URL = BASE_URL + "/chat";
     const STATUS_URL = BASE_URL + "/status";
+    const FEEDBACK_URL = BASE_URL + "/feedback";
+    const README_URL = "./README.md";
     const STORAGE_KEY = "smacklebot_pending_tickets";
+
+    const readmeLink = document.getElementById("readme-link");
+    readmeLink.href = README_URL;
 
     const form = document.getElementById("chat-form");
     const input = document.getElementById("question");
@@ -164,7 +270,74 @@
     const sendBtn = document.getElementById("send-btn");
     const banner = document.getElementById("notify-banner");
 
-   function getPendingTickets() {
+    const bugBtn = document.getElementById("bug-btn");
+    const featureBtn = document.getElementById("feature-btn");
+    const feedbackPanel = document.getElementById("feedback-panel");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackForm = document.getElementById("feedback-form");
+    const feedbackSummary = document.getElementById("feedback-summary");
+    const feedbackDetails = document.getElementById("feedback-details");
+    const feedbackCancel = document.getElementById("feedback-cancel");
+    const feedbackSubmit = document.getElementById("feedback-submit");
+
+    let activeFeedbackType = "bug";
+
+    function openFeedbackPanel(type) {
+      activeFeedbackType = type;
+      feedbackTitle.textContent = type === "feature" ? "Submit a Feature Request" : "Submit a Bug";
+      feedbackSummary.placeholder = type === "feature"
+        ? "Short summary of the feature..."
+        : "Short summary of the bug...";
+      feedbackDetails.placeholder = type === "feature"
+        ? "How would this feature help?"
+        : "What happened, and what did you expect instead?";
+      feedbackPanel.style.display = "block";
+      feedbackSummary.focus();
+    }
+
+    function closeFeedbackPanel() {
+      feedbackPanel.style.display = "none";
+      feedbackForm.reset();
+    }
+
+    bugBtn.addEventListener("click", () => openFeedbackPanel("bug"));
+    featureBtn.addEventListener("click", () => openFeedbackPanel("feature"));
+    feedbackCancel.addEventListener("click", closeFeedbackPanel);
+
+    feedbackForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = feedbackSummary.value.trim();
+      const details = feedbackDetails.value.trim();
+      if (!title || !details) return;
+
+      feedbackSubmit.disabled = true;
+      const label = activeFeedbackType === "feature" ? "Feature Request" : "Bug Report";
+
+      try {
+        const res = await fetch(FEEDBACK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: activeFeedbackType,
+            title: title,
+            details: details
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          addMessage(`Error sending ${label.toLowerCase()}: ${data.error || "Something went wrong."}`, "bot");
+        } else {
+          addMessage(`${label} sent: "${title}"`, "bot", label + " Sent");
+          closeFeedbackPanel();
+        }
+      } catch (err) {
+        addMessage("Network error reaching the bot server while sending feedback.", "bot");
+      } finally {
+        feedbackSubmit.disabled = false;
+      }
+    });
+
+    function getPendingTickets() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         return raw ? JSON.parse(raw) : new Array();
@@ -177,12 +350,24 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     }
 
-    function addMessage(text, sender, badgeText = "", isAnsweredCard = false) {
+    function addMessage(text, sender, badgeText = "", cardStyle = "") {
       const div = document.createElement("div");
-      div.className = isAnsweredCard ? "msg answered-card" : `msg ${sender}`;
+      if (cardStyle === "answered") {
+        div.className = "msg answered-card";
+      } else if (cardStyle === "rejected") {
+        div.className = "msg rejected-card";
+      } else {
+        div.className = `msg ${sender}`;
+      }
       if (badgeText) {
         const badge = document.createElement("div");
-        badge.className = isAnsweredCard ? "badge badge-ready" : "badge";
+        if (cardStyle === "answered") {
+          badge.className = "badge badge-ready";
+        } else if (cardStyle === "rejected") {
+          badge.className = "badge badge-rejected";
+        } else {
+          badge.className = "badge";
+        }
         badge.textContent = badgeText;
         div.appendChild(badge);
         div.appendChild(document.createElement("br"));
@@ -191,6 +376,30 @@
       messages.appendChild(div);
       messages.scrollTop = messages.scrollHeight;
       return div;
+    }
+
+    function showBanner(titleText, bodyText) {
+      banner.style.display = "block";
+      banner.textContent = "";
+
+      const strong = document.createElement("strong");
+      strong.textContent = titleText;
+      banner.appendChild(strong);
+      banner.appendChild(document.createTextNode(bodyText));
+
+      const actions = document.createElement("div");
+      actions.className = "banner-actions";
+
+      const dismissBtn = document.createElement("button");
+      dismissBtn.type = "button";
+      dismissBtn.className = "banner-btn btn-dismiss";
+      dismissBtn.textContent = "Dismiss";
+      dismissBtn.addEventListener("click", () => {
+        banner.style.display = "none";
+      });
+
+      actions.appendChild(dismissBtn);
+      banner.appendChild(actions);
     }
 
     async function checkPendingAnswers() {
@@ -203,33 +412,49 @@
         if (!res.ok) return;
         const data = await res.json();
 
-        if (data.resolved && data.resolved.length > 0) {
-          const resolvedIds = new Set(data.resolved.map(r => r.id));
-          savePendingTickets(pending.filter(t => !resolvedIds.has(t.id)));
+        const resolved = Array.isArray(data.resolved) ? data.resolved : [];
+        const rejected = Array.isArray(data.rejected) ? data.rejected : [];
+        const handledIds = new Set([
+          ...resolved.map(r => r.id),
+          ...rejected.map(r => r.id)
+        ]);
 
-          for (const item of data.resolved) {
-            addMessage(
-              `Question: "${item.question}"\n\n${item.answer}`,
-              "bot",
-              "Creator Verified Answer Ready!",
-              true
-            );
+        if (handledIds.size > 0) {
+          savePendingTickets(pending.filter(t => !handledIds.has(t.id)));
+        }
 
-            banner.style.display = "block";
-            banner.innerHTML = `
-              <strong>New Answer Available!</strong>
-              Your question "${item.question}" was just answered and added to the knowledge base.
-              <div class="banner-actions">
-                <button class="banner-btn btn-dismiss" onclick="document.getElementById('notify-banner').style.display='none'">Dismiss</button>
-              </div>
-            `;
+        for (const item of resolved) {
+          addMessage(
+            `Question: "${item.question}"\n\n${item.answer}`,
+            "bot",
+            "Creator Verified Answer Ready!",
+            "answered"
+          );
 
-            if ("Notification" in window && Notification.permission === "granted") {
-              new Notification("Smacklebot Answer Ready!", {
-                body: `Answered: "${item.question}"`
-              });
-            }
+          showBanner(
+            "New Answer Available!",
+            `Your question "${item.question}" was just answered and added to the knowledge base.`
+          );
+
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Smacklebot Answer Ready!", {
+              body: `Answered: "${item.question}"`
+            });
           }
+        }
+
+        for (const item of rejected) {
+          addMessage(
+            `Question: "${item.question}"\n\nThis question was reviewed and rejected, so it wasn't added to the knowledge base.`,
+            "bot",
+            "Rejected by Creator",
+            "rejected"
+          );
+
+          showBanner(
+            "Question Rejected",
+            `Your question "${item.question}" was rejected and not added to the knowledge base.`
+          );
         }
       } catch {}
     }
@@ -278,6 +503,13 @@
 
         if (!res.ok) {
           addMessage(`Error: ${data.error || "Something went wrong."}`, "bot");
+        } else if (data.onTopic === false) {
+          addMessage(
+            data.answer,
+            "bot",
+            "Off-Topic — Auto-Rejected",
+            "rejected"
+          );
         } else {
           addMessage(
             data.answer,
