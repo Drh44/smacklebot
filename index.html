@@ -39,9 +39,80 @@
     header {
       padding: 16px 20px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     header h1 { margin: 0; font-size: 1.15rem; }
     header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-secondary {
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+    #feedback-panel {
+      display: none;
+      padding: 14px 20px;
+      background: #172033;
+      border-bottom: 1px solid var(--border);
+    }
+    #feedback-panel h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+    }
+    .feedback-field {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    textarea.feedback-field {
+      resize: vertical;
+      min-height: 76px;
+    }
+    .feedback-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .btn-cancel {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary-sm {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
     #notify-banner {
       display: none;
       background: #064e3b;
@@ -115,14 +186,14 @@
       animation: pulse 1.2s infinite ease-in-out;
       vertical-align: middle;
     }
-    form {
+    #chat-form {
       display: flex;
       gap: 10px;
       padding: 16px;
       border-top: 1px solid var(--border);
       background: var(--bg);
     }
-    input {
+    #question {
       flex: 1;
       padding: 12px 14px;
       border-radius: 8px;
@@ -131,7 +202,7 @@
       color: var(--text);
       font-size: 1rem;
     }
-    button[type="submit"] {
+    #send-btn {
       padding: 12px 20px;
       border: none;
       border-radius: 8px;
@@ -146,9 +217,26 @@
 <body>
   <div class="app">
     <header>
-      <h1>Smacklebot</h1>
-      <p>Answers strictly from my verified PC notes. Missing questions get sent to me to review.</p>
+      <div>
+        <h1>Smacklebot</h1>
+        <p>Answers strictly from my verified PC notes. Missing questions get sent to me to review.</p>
+      </div>
+      <div class="header-actions">
+        <button id="bug-btn" type="button" class="btn-secondary">Submit a Bug</button>
+        <button id="feature-btn" type="button" class="btn-secondary">Submit a Feature Request</button>
+      </div>
     </header>
+    <div id="feedback-panel">
+      <h2 id="feedback-title">Submit a Bug</h2>
+      <form id="feedback-form">
+        <input id="feedback-summary" class="feedback-field" type="text" placeholder="Short summary..." required />
+        <textarea id="feedback-details" class="feedback-field" placeholder="What happened or what would you like to see?" required></textarea>
+        <div class="feedback-actions">
+          <button id="feedback-cancel" type="button" class="btn-cancel">Cancel</button>
+          <button id="feedback-submit" type="submit" class="btn-primary-sm">Send</button>
+        </div>
+      </form>
+    </div>
     <div id="notify-banner"></div>
     <div id="messages">
       <div class="msg bot">Hey! Ask me any PC build, hardware, or troubleshooting question. If it's not in my notes yet, I'll ping my creator to add it—and notify you right here once it's answered!</div>
@@ -163,6 +251,7 @@
     const BASE_URL = "https://" + "pc-kb-bot.hesmeister20.workers.dev";
     const CHAT_URL = BASE_URL + "/chat";
     const STATUS_URL = BASE_URL + "/status";
+    const FEEDBACK_URL = BASE_URL + "/feedback";
     const STORAGE_KEY = "smacklebot_pending_tickets";
 
     const form = document.getElementById("chat-form");
@@ -170,6 +259,73 @@
     const messages = document.getElementById("messages");
     const sendBtn = document.getElementById("send-btn");
     const banner = document.getElementById("notify-banner");
+
+    const bugBtn = document.getElementById("bug-btn");
+    const featureBtn = document.getElementById("feature-btn");
+    const feedbackPanel = document.getElementById("feedback-panel");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackForm = document.getElementById("feedback-form");
+    const feedbackSummary = document.getElementById("feedback-summary");
+    const feedbackDetails = document.getElementById("feedback-details");
+    const feedbackCancel = document.getElementById("feedback-cancel");
+    const feedbackSubmit = document.getElementById("feedback-submit");
+
+    let activeFeedbackType = "bug";
+
+    function openFeedbackPanel(type) {
+      activeFeedbackType = type;
+      feedbackTitle.textContent = type === "feature" ? "Submit a Feature Request" : "Submit a Bug";
+      feedbackSummary.placeholder = type === "feature"
+        ? "Short summary of the feature..."
+        : "Short summary of the bug...";
+      feedbackDetails.placeholder = type === "feature"
+        ? "How would this feature help?"
+        : "What happened, and what did you expect instead?";
+      feedbackPanel.style.display = "block";
+      feedbackSummary.focus();
+    }
+
+    function closeFeedbackPanel() {
+      feedbackPanel.style.display = "none";
+      feedbackForm.reset();
+    }
+
+    bugBtn.addEventListener("click", () => openFeedbackPanel("bug"));
+    featureBtn.addEventListener("click", () => openFeedbackPanel("feature"));
+    feedbackCancel.addEventListener("click", closeFeedbackPanel);
+
+    feedbackForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = feedbackSummary.value.trim();
+      const details = feedbackDetails.value.trim();
+      if (!title || !details) return;
+
+      feedbackSubmit.disabled = true;
+      const label = activeFeedbackType === "feature" ? "Feature Request" : "Bug Report";
+
+      try {
+        const res = await fetch(FEEDBACK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: activeFeedbackType,
+            title: title,
+            details: details
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          addMessage(`Error sending ${label.toLowerCase()}: ${data.error || "Something went wrong."}`, "bot");
+        } else {
+          addMessage(`${label} sent: "${title}"`, "bot", label + " Sent");
+          closeFeedbackPanel();
+        }
+      } catch (err) {
+        addMessage("Network error reaching the bot server while sending feedback.", "bot");
+      } finally {
+        feedbackSubmit.disabled = false;
+      }
+    });
 
     function getPendingTickets() {
       try {
